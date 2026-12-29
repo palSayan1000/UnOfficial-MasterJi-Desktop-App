@@ -1,0 +1,62 @@
+name: Build Windows installer
+
+'on':
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          architecture: x64
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Check page behavior
+        run: node --test src/test/js/desktop.test.cjs
+
+      - name: Build and check Java
+        run: mvn -B -ntp clean verify spotbugs:check "-Dquarkus.analytics.disabled=true"
+
+      - name: Build the per-user installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tools = Join-Path $env:RUNNER_TEMP 'masterji-tools'
+          nuget install Microsoft.Web.WebView2 -Version 1.0.4443.33 -Source https://api.nuget.org/v3/index.json -OutputDirectory $tools -ExcludeVersion -NonInteractive
+          if ($LASTEXITCODE) { throw 'Could not download the WebView2 SDK.' }
+          $loader = Join-Path $tools 'Microsoft.Web.WebView2/build/native/x64/WebView2Loader.dll'
+          if ($env:WIX) {
+              $env:Path = (Join-Path $env:WIX 'bin') + ';' + $env:Path
+          }
+          ./package.ps1 -Installer -SkipBuild -Loader $loader -Destination dist/installer
+
+      - name: Record the installer version and checksum
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content -Raw pom.xml)).project.version
+          $hash = (Get-FileHash dist/installer/MasterJi-Setup.exe -Algorithm SHA256).Hash
+          "MasterJi v$version for Windows x64" >> $env:GITHUB_STEP_SUMMARY
+          "Commit $env:GITHUB_SHA" >> $env:GITHUB_STEP_SUMMARY
+          "SHA256 $hash" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload the installer for testing
+        uses: actions/upload-artifact@v7
+        with:
+          name: MasterJi-Windows-x64
+          path: dist/installer/MasterJi-Setup.exe
+          if-no-files-found: error
+          compression-level: 0

@@ -4,7 +4,7 @@ For installation and everyday use, see the [Windows guide](README.md#install-wit
 
 ## Set up Windows x64
 
-- Install [Eclipse Temurin JDK 25](https://adoptium.net/temurin/releases/?version=25) and [Apache Maven](https://maven.apache.org/download.cgi). Set `JAVA_HOME` to the JDK directory and add its `bin` directory to `PATH`. Check `mvn -version` for Java 25. The packaging script uses GraalVM's `jpackage` and bundles a JVM.
+- Install [Eclipse Temurin JDK 25](https://adoptium.net/temurin/releases/?version=25) and [Apache Maven](https://maven.apache.org/download.cgi). Set `JAVA_HOME` to the JDK directory and add its `bin` directory to `PATH`. Check `mvn -version` for Java 25. The packaging script uses `jpackage` from the JDK to bundle the Java runtime.
 - Install the [Evergreen WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/#download-section) to render pages. The separate x64 loader DLL connects the Java host to that runtime.
 - Download the [Microsoft.Web.WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2) using **Download package**. Open the `.nupkg` as a ZIP file and extract it. Use the Microsoft-signed `build\native\x64\WebView2Loader.dll`. Set the path below to your extracted copy.
 - Install [Node.js](https://nodejs.org/) 22 or newer to run the page integration tests. They use the built-in test runner and need no npm install.
@@ -85,7 +85,7 @@ $jar = 'target\quarkus-app\quarkus-run.jar'
 
 ## Build a Windows package
 
-Complete [setup](#set-up-windows-x64) first, including the `$loader` assignment. Choose a fresh destination for each build. The script runs Maven, creates the icon, bundles the Java runtime and checks the packaged window.
+Complete [setup](#set-up-windows-x64) first, including the `$loader` assignment. Choose a fresh destination for each build. The script runs Maven, creates the icon, bundles the Java runtime and verifies the launcher icon and window. Maven compiles [WindowsIcon](src/test/java/dev/masterji/desktop/packaging/WindowsIcon.java) with the tests so the generator stays out of the shipped app. Keep test compilation enabled when building a package.
 
 ```powershell
 .\package.ps1 -Destination dist\portable -Loader $loader
@@ -103,6 +103,19 @@ For a per-user installer with a Start menu entry and desktop shortcut, install a
 ```powershell
 .\package.ps1 -Destination dist\installer -Loader $loader -Installer
 ```
+
+After installing `MasterJi-Setup.exe` on a Windows test machine, confirm that the MasterJi shortcut appears on the desktop with the logo and opens the app. The portable ZIP does not create shortcuts.
+
+## Build the release installer on GitHub
+
+The [Windows workflow](.github/workflows/windows-installer.yml) runs on demand with read-only repository access. It uses Temurin 25, checks Java and JavaScript, downloads the pinned Microsoft WebView2 SDK from NuGet and runs `package.ps1` with the signed x64 loader. The workflow creates a test artifact. Publishing stays manual.
+
+1. Push the intended code to `main`. Under **Actions → Build Windows installer → Run workflow**, select `main` and start the build.
+2. Open the successful run. Record the version, commit and SHA-256 from the summary. Download **MasterJi-Windows-x64** from **Artifacts** and extract `MasterJi-Setup.exe`.
+3. Compare `(Get-FileHash .\MasterJi-Setup.exe -Algorithm SHA256).Hash` with the summary. Test that installer on a Windows x64 machine with the Evergreen WebView2 Runtime. Confirm the shortcut, icon, sign-in, restart, Town Halls, update check and uninstall.
+4. In **Releases → Draft a new release**, target the exact commit from the run, create a matching tag such as `v0.1.0` and attach the tested `MasterJi-Setup.exe`. Keep the filename unchanged. Publish as a stable latest release after testing. The README downloads this asset directly.
+
+The local development build can load WebView2 from WSL settings. Do not distribute that build or the standalone launcher. The installer contains the desktop runtime and SDK loader. It still needs the WebView2 Runtime on the user's computer. The Microsoft signature covers the loader only. The generated installer is unsigned.
 
 ## Prepare a GitHub release
 
