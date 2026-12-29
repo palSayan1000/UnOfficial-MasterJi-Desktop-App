@@ -4,7 +4,7 @@ For installation and everyday use, see the [Windows guide](README.md#install-wit
 
 ## Set up Windows x64
 
-- Install [GraalVM for JDK 25](https://www.graalvm.org/downloads/) and [Apache Maven](https://maven.apache.org/download.cgi). Set `JAVA_HOME` to the GraalVM directory and add its `bin` directory to `PATH`. Check `mvn -version` for Java 25. The packaging script uses GraalVM's `jpackage` and bundles a JVM.
+- Install [Eclipse Temurin JDK 25](https://adoptium.net/temurin/releases/?version=25) and [Apache Maven](https://maven.apache.org/download.cgi). Set `JAVA_HOME` to the JDK directory and add its `bin` directory to `PATH`. Check `mvn -version` for Java 25. The packaging script uses GraalVM's `jpackage` and bundles a JVM.
 - Install the [Evergreen WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/#download-section) to render pages. The separate x64 loader DLL connects the Java host to that runtime.
 - Download the [Microsoft.Web.WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2) using **Download package**. Open the `.nupkg` as a ZIP file and extract it. Use the Microsoft-signed `build\native\x64\WebView2Loader.dll`. Set the path below to your extracted copy.
 - Install [Node.js](https://nodejs.org/) 22 or newer to run the page integration tests. They use the built-in test runner and need no npm install.

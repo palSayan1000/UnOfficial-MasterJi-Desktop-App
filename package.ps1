@@ -7,7 +7,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
-    if (-not $env:JAVA_HOME) { throw 'Set JAVA_HOME to GraalVM for JDK 25.' }
+    if (-not $env:JAVA_HOME) { throw 'Set JAVA_HOME to a full JDK 25 installation, such as Eclipse Temurin.' }
     if (-not $SkipBuild) {
         & mvn -B -ntp package '-Dquarkus.analytics.disabled=true'
         if ($LASTEXITCODE) { throw 'Maven build failed.' }
@@ -26,7 +26,7 @@ try {
     }
     & "$env:JAVA_HOME/bin/java.exe" '-Djava.awt.headless=true' packaging/Icon.java target/MasterJi.ico
     if ($LASTEXITCODE) { throw 'Icon generation failed.' }
-    $modules = 'java.base,java.desktop,java.management,java.naming,java.net.http,java.sql,java.instrument,java.security.jgss,jdk.crypto.ec,jdk.unsupported,jdk.management,jdk.zipfs,jdk.jfr,jdk.graal.compiler'
+    $modules = 'java.base,java.desktop,java.management,java.naming,java.net.http,java.sql,java.instrument,java.security.jgss,jdk.crypto.ec,jdk.unsupported,jdk.management,jdk.zipfs,jdk.jfr'
     # Preserve Quarkus fast-jar class loading. jpackage adds all jars in its input to the classpath.
     New-Item -ItemType Directory -Force target/launcher | Out-Null
     Copy-Item target/quarkus-app/quarkus-run.jar target/launcher/
