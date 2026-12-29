@@ -1,0 +1,6 @@
+/target/
+/dist/
+/.idea/
+*.iml
+hs_err_pid*.log
+*.dmp

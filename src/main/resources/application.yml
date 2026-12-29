@@ -1,0 +1,14 @@
+quarkus:
+  banner:
+    enabled: false
+  log:
+    level: WARN
+  package:
+    jar:
+      type: fast-jar
+
+masterji:
+  dashboard: https://www.masterji.co/dashboard
+  startup-timeout: 30s
+  update-repository: palSayan1000/UnOfficial-MasterJi-Desktop-App
+  automatic-updates: true
